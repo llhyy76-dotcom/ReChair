@@ -77,6 +77,17 @@ export default function AdminRentalMaintenanceCenter(){
   },[query,selected?.id]);
   useEffect(()=>{void load()},[]);
   useEffect(()=>{
+    if(!rows.length)return;
+    const params=new URLSearchParams(window.location.search);
+    const directFilter=params.get('filter');
+    const directId=params.get('asset_id');
+    if(directFilter&&FILTERS.includes(directFilter))setFilter(directFilter);
+    if(directId&&selected?.id!==directId){
+      const target=rows.find(item=>item.id===directId);
+      if(target)setSelected(target);
+    }
+  },[rows,selected?.id]);
+  useEffect(()=>{
     if(!selected)return;
     setPlan({
       interval:Number(selected.inspection_interval_months||6),

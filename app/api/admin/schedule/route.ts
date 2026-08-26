@@ -7,12 +7,20 @@ export async function GET(req:NextRequest){
     const url=new URL(req.url);
     const date=url.searchParams.get('date');
     const view=url.searchParams.get('view')||'day';
+    const reportReview=url.searchParams.get('report_review')==='true';
     let query=getSupabaseServer()
       .from('service_schedules')
       .select('*')
       .order('scheduled_at',{ascending:true});
 
-    if(date){
+    if(reportReview){
+      query=query
+        .in('report_approval_status',['검토대기','반려'])
+        .neq('status','취소')
+        .limit(500);
+    }
+
+    if(date&&!reportReview){
       const start=new Date(`${date}T00:00:00`);
       const end=new Date(start);
       if(view==='week')end.setDate(end.getDate()+7);

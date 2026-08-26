@@ -1,0 +1,33 @@
+Anma World OMS v0.9.0 적용 순서
+
+중요: 기존 C:\ReChair 폴더와 .git 폴더는 삭제하지 마세요.
+
+[적용 전 확인]
+- v0.8.9.2 구매상담 사진 제외 패치까지 반영된 프로젝트를 기준으로 합니다.
+- 기존 관리자 비밀번호와 Vercel 환경변수는 변경하지 않습니다.
+
+[적용 방법]
+1. 이 패치 ZIP의 파일과 폴더를 기존 C:\ReChair에 같은 경로로 덮어씁니다.
+2. GitHub Desktop에서 변경 파일을 확인합니다.
+3. Summary 권장 문구:
+
+   Add integrated operations action center v0.9.0
+
+4. Commit to main -> Push origin 순서로 반영합니다.
+5. Vercel 배포가 Ready가 된 뒤 관리자 로그인 화면으로 접속합니다.
+6. 상단 메뉴에서 `업무알림`을 누르거나 아래 주소를 엽니다.
+
+   /admin/action-center
+
+7. TEST_CHECKLIST_V090.md 순서로 확인합니다.
+
+[이번 버전에서 하지 않는 작업]
+- Supabase SQL 실행 없음
+- Vercel 환경변수 추가·수정 없음
+- 외부 문자·카카오 알림 발송 없음
+- 새로운 고객 개인정보 수집 없음
+
+[검증 결과]
+- Next.js production build 성공
+- TypeScript 검사 성공
+- 정적 페이지 46개 생성 성공

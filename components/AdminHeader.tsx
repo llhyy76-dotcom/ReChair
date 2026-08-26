@@ -6,6 +6,7 @@ import {useEffect,useState} from 'react';
 
 const menus=[
   {href:'/admin/dashboard',label:'대시보드'},
+  {href:'/admin/action-center',label:'업무알림'},
   {href:'/admin/consultations',label:'상담 CRM'},
   {href:'/admin/rental',label:'렌탈관리'},
   {href:'/admin/rental/maintenance',label:'예방점검'},
@@ -54,6 +55,9 @@ export default function AdminHeader(){
   }
 
   if(pathname==='/admin/login')return null;
+  const activeHref=menus
+    .filter(menu=>pathname===menu.href||pathname.startsWith(`${menu.href}/`))
+    .sort((a,b)=>b.href.length-a.href.length)[0]?.href;
 
   return <header className="admin-global-header">
     <div className="admin-header-inner">
@@ -74,9 +78,7 @@ export default function AdminHeader(){
 
       <nav className={open?'admin-nav open':'admin-nav'}>
         {menus.map(menu=>{
-          const active=
-            pathname===menu.href||
-            (menu.href!=='/admin/dashboard'&&pathname.startsWith(menu.href+'/'));
+          const active=activeHref===menu.href;
 
           return <Link
             key={menu.href}
