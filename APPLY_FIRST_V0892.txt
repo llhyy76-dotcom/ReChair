@@ -1,0 +1,33 @@
+Anma World OMS v0.8.9.2 적용 안내
+
+[변경 내용]
+- 판매상품의 중고구매 상담에서 고객 제품 사진 업로드 영역 제외
+- 중고구매·렌탈 상담은 서버에서도 제품 사진을 저장하지 않도록 차단
+- 중고판매·출장수리·부품구매 등의 선택형 사진 업로드는 그대로 유지
+- 개인정보 수집 안내 문구를 실제 동작과 일치하도록 수정
+
+[적용 파일]
+1. components/ConsultationForm.tsx
+2. app/api/consultations/route.ts
+
+[적용 방법]
+1. 이 압축파일을 풉니다.
+2. 압축 안의 components 및 app 폴더를 C:\ReChair에 복사합니다.
+3. 같은 이름의 파일은 덮어쓰기를 선택합니다.
+4. C:\ReChair 폴더 자체와 .git 폴더는 삭제하지 마세요.
+5. GitHub Desktop에서 변경 파일 2개를 확인합니다.
+6. Summary에 아래 문구를 입력합니다.
+
+Exclude product photos from purchase consultations v0.8.9.2
+
+7. Commit to main을 누른 다음 Push origin을 누릅니다.
+8. Vercel 배포가 Ready가 될 때까지 기다린 후 테스트합니다.
+
+[중요]
+- 이번 패치는 Supabase SQL 실행이 필요하지 않습니다.
+- Vercel 환경변수 수정도 필요하지 않습니다.
+
+[검증 결과]
+- Next.js production build 성공
+- TypeScript 검사 성공
+- 정적 페이지 45개 생성 성공

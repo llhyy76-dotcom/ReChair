@@ -6,6 +6,10 @@ const RENTAL_SERVICES = new Set([
   '개인용 안마의자 렌탈',
   '영업용(코인형) 안마의자 렌탈',
 ]);
+const PHOTO_EXCLUDED_SERVICES = new Set([
+  '중고구매',
+  ...RENTAL_SERVICES,
+]);
 
 const IMAGE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -79,6 +83,7 @@ export async function POST(request: NextRequest) {
     }
 
     const isRental = RENTAL_SERVICES.has(serviceType);
+    const acceptsProductPhotos = !PHOTO_EXCLUDED_SERVICES.has(serviceType);
     let rentalProduct: {
       title: string | null;
       monthly_fee: number | null;
@@ -99,7 +104,7 @@ export async function POST(request: NextRequest) {
       rentalProduct = data;
     }
 
-    const [photoFrontUrl, photoSideUrl, photoLabelUrl, photoBackUrl] = isRental
+    const [photoFrontUrl, photoSideUrl, photoLabelUrl, photoBackUrl] = !acceptsProductPhotos
       ? [null, null, null, null]
       : await Promise.all([
           uploadPhoto(supabase, form.get('photo_front') as File | null, 'front'),

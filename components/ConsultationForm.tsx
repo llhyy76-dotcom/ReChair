@@ -151,6 +151,10 @@ export default function ConsultationForm() {
       selectedProduct?.listing_type === 'rental',
     [chosenService, fixedService, selectedProduct]
   );
+  const acceptsProductPhotos = useMemo(
+    () => !isRentalService && (fixedService || chosenService) !== '중고구매',
+    [chosenService, fixedService, isRentalService]
+  );
 
   function inferRegion(value: string) {
     const parts = String(value || '').trim().split(/\s+/).filter(Boolean);
@@ -236,11 +240,13 @@ export default function ConsultationForm() {
         payload.set('product_title', selectedProduct.title);
       }
 
-      for (const item of PHOTO_ITEMS) {
-        const original = files[item.key];
-        if (!original) continue;
-        const compressed = await compressImage(original);
-        payload.set(item.key, compressed);
+      if (acceptsProductPhotos) {
+        for (const item of PHOTO_ITEMS) {
+          const original = files[item.key];
+          if (!original) continue;
+          const compressed = await compressImage(original);
+          payload.set(item.key, compressed);
+        }
       }
 
       const response = await fetch('/api/consultations', {
@@ -434,7 +440,7 @@ export default function ConsultationForm() {
             </label>
           </div>
 
-          {!isRentalService && (
+          {acceptsProductPhotos && (
             <div className={`rc-photo-section ${compactStyles.photoSection}`}>
               <div className="rc-photo-title">
                 <h3>제품 사진 업로드 <small className={privacyStyles.optionalLabel}>(선택)</small></h3>
@@ -487,7 +493,7 @@ export default function ConsultationForm() {
               </div>
               <div>
                 <dt>선택 항목</dt>
-                <dd>브랜드, 모델명, 문의내용, 제품사진(입력·첨부하지 않아도 신청 가능하며 렌탈 상담에서는 수집하지 않음)</dd>
+                <dd>브랜드, 모델명, 문의내용, 제품사진(입력·첨부하지 않아도 신청 가능하며 중고구매·렌탈 상담에서는 수집하지 않음)</dd>
               </div>
               <div>
                 <dt>보유 기간</dt>
