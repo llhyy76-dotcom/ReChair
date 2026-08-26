@@ -269,6 +269,7 @@ export default function AdminRentalOperations(){
         <nav>
           <a href="/admin/rental">상담·계약관리</a>
           <a href="/admin/rental/assets">개별 자산대장</a>
+          <a href="/admin/rental/maintenance">예방점검센터</a>
           <a href="/admin/schedule">현장 캘린더</a>
         </nav>
       </header>

@@ -136,8 +136,8 @@ export async function POST(
       :'rental_asset_inspection';
     const nextAssetStatus=careType==='maintenance'?'정비중':'점검중';
     const allowedStatuses=careType==='maintenance'
-      ?['점검중','정비중','폐기검토']
-      :['렌탈가능','점검중'];
+      ?['점검중','정비중','폐기검토','렌탈중']
+      :['렌탈가능','점검중','렌탈중'];
     const supabase=getSupabaseServer();
     const {data:asset,error:assetError}=await supabase
       .from('rental_assets').select('*').eq('id',id).single();
@@ -165,7 +165,19 @@ export async function POST(
     const durationMinutes=Math.max(30,Math.min(480,requestedDuration));
     await validateTechnician({supabase,assignee,requestedStart,durationMinutes});
 
-    const locationText=String(body.location_text||asset.location_text||'').trim();
+    const customerSiteCare=asset.status==='렌탈중'&&Boolean(asset.current_consultation_id);
+    let consultation:any=null;
+    if(customerSiteCare){
+      const {data,error}=await supabase.from('consultations')
+        .select('id,customer_name,name,phone,region,address,rental_stage')
+        .eq('id',asset.current_consultation_id).maybeSingle();
+      if(error)throw error;
+      if(!data)return NextResponse.json({error:'렌탈중 자산에 연결된 고객 계약을 찾을 수 없습니다.'},{status:409});
+      consultation=data;
+    }
+    const locationText=String(
+      body.location_text||consultation?.address||asset.location_text||''
+    ).trim();
     const memo=[
       `[렌탈 자산 ${careType==='maintenance'?'정비':'점검'}] ${asset.asset_no}`,
       `${asset.title} · ${asset.brand||'-'} ${asset.model_name||'-'}`,
@@ -176,14 +188,18 @@ export async function POST(
     const {data:schedule,error:scheduleError}=await supabase
       .from('service_schedules')
       .insert({
-        consultation_id:null,
+        consultation_id:customerSiteCare?asset.current_consultation_id:null,
         rental_asset_id:id,
         schedule_kind:scheduleKind,
-        customer_name:`${asset.asset_no} 자산`,
-        phone:null,
-        region:null,
+        customer_name:customerSiteCare
+          ?consultation?.customer_name||consultation?.name||`${asset.asset_no} 자산`
+          :`${asset.asset_no} 자산`,
+        phone:customerSiteCare?consultation?.phone||null:null,
+        region:customerSiteCare?consultation?.region||null:null,
         address:locationText||null,
-        service_type:`${asset.title} · 렌탈 자산 ${careType==='maintenance'?'정비':'점검'}`,
+        service_type:customerSiteCare
+          ?`${asset.title} · 렌탈 현장 ${careType==='maintenance'?'후속정비':'예방점검'}`
+          :`${asset.title} · 렌탈 자산 ${careType==='maintenance'?'정비':'점검'}`,
         assignee,
         scheduled_at:requestedStart.toISOString(),
         duration_minutes:durationMinutes,
@@ -195,21 +211,24 @@ export async function POST(
       .single();
     if(scheduleError)throw scheduleError;
 
-    const {error:updateError}=await supabase.from('rental_assets').update({
-      status:nextAssetStatus,
-      location_type:'정비처',
-      location_text:locationText||asset.location_text,
-      updated_at:now,
-    }).eq('id',id);
-    if(updateError){
-      await supabase.from('service_schedules').delete().eq('id',schedule.id);
-      throw updateError;
+    if(!customerSiteCare){
+      const {error:updateError}=await supabase.from('rental_assets').update({
+        status:nextAssetStatus,
+        location_type:'정비처',
+        location_text:locationText||asset.location_text,
+        updated_at:now,
+      }).eq('id',id);
+      if(updateError){
+        await supabase.from('service_schedules').delete().eq('id',schedule.id);
+        throw updateError;
+      }
     }
     await recordRentalAssetEvent({
-      supabase,assetId:id,scheduleId:schedule.id,
+      supabase,assetId:id,consultationId:customerSiteCare?asset.current_consultation_id:null,
+      scheduleId:schedule.id,
       eventType:careType==='maintenance'?'maintenance_scheduled':'inspection_scheduled',
-      fromStatus:asset.status,toStatus:nextAssetStatus,actorType:'admin',
-      detail:{scheduled_at:requestedStart.toISOString(),assignee},
+      fromStatus:asset.status,toStatus:customerSiteCare?asset.status:nextAssetStatus,actorType:'admin',
+      detail:{scheduled_at:requestedStart.toISOString(),assignee,customer_site:customerSiteCare},
     });
     await syncRentalProductFromAssets(supabase,asset.product_id);
     return NextResponse.json({data:schedule},{status:201});

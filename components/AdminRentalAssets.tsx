@@ -13,6 +13,7 @@ type Asset={
   title:string;brand?:string|null;model_name?:string|null;rental_type?:string|null;
   status:string;condition_grade:string;location_type:string;location_text?:string|null;
   acquired_at?:string|null;acquisition_cost?:number|null;memo?:string|null;
+  next_inspection_due_at?:string|null;inspection_interval_months?:number|null;
   updated_at?:string|null;customer?:any;
 };
 
@@ -74,6 +75,14 @@ export default function AdminRentalAssets(){
   },[]);
 
   useEffect(()=>{void load()},[load]);
+
+  useEffect(()=>{
+    if(!assets.length)return;
+    const targetId=new URLSearchParams(window.location.search).get('asset_id');
+    if(!targetId||selected?.id===targetId)return;
+    const target=assets.find(asset=>asset.id===targetId);
+    if(target)select(target);
+  },[assets,selected?.id]);
 
   const filtered=useMemo(()=>assets.filter(asset=>{
     if(status!=='전체'&&asset.status!==status)return false;
@@ -159,7 +168,7 @@ export default function AdminRentalAssets(){
     <section className="rental-assets-shell">
       <header className="rental-assets-title">
         <div><p>ANMA WORLD RENTAL ASSETS</p><h1>개별 렌탈 자산대장</h1><span>안마의자 한 대마다 자산번호·제조번호·설치·회수 상태를 추적합니다.</span></div>
-        <nav><a href="/admin/rental">상담·계약</a><a href="/admin/rental/operations">납부·회수</a></nav>
+        <nav><a href="/admin/rental">상담·계약</a><a href="/admin/rental/operations">납부·회수</a><a href="/admin/rental/maintenance">예방점검</a></nav>
       </header>
 
       <section className="rental-asset-summary">
@@ -208,7 +217,7 @@ export default function AdminRentalAssets(){
             <label><span>취득원가</span><input type="number" min="0" step="1000" value={form.acquisition_cost} onChange={event=>setForm({...form,acquisition_cost:Number(event.target.value)})}/></label>
             <label className="wide"><span>관리 메모</span><textarea value={form.memo} onChange={event=>setForm({...form,memo:event.target.value})} placeholder="점검 이력, 외관 상태, 보관 특이사항을 기록하세요."/></label>
           </div>
-          {selected&&<section className="rental-asset-current"><div><span>현재 고객</span><b>{selected.customer?.customer_name||selected.customer?.name||'배정 없음'}</b></div><div><span>현재 위치</span><b>{selected.location_type} · {selected.location_text||'-'}</b></div><div><span>최근 변경</span><b>{dateTime(selected.updated_at)}</b></div></section>}
+          {selected&&<section className="rental-asset-current"><div><span>현재 고객</span><b>{selected.customer?.customer_name||selected.customer?.name||'배정 없음'}</b></div><div><span>현재 위치</span><b>{selected.location_type} · {selected.location_text||'-'}</b></div><div><span>다음 예방점검</span><b>{selected.next_inspection_due_at?new Date(`${selected.next_inspection_due_at}T00:00:00+09:00`).toLocaleDateString('ko-KR'):'미설정'}</b></div></section>}
           {selected&&<AdminRentalAssetCarePanel asset={selected} onAssetUpdated={()=>void load(selected.id)}/>} 
           {selected&&events.length>0&&<details className="rental-asset-history">
             <summary>자산 변경이력 {events.length}건</summary>

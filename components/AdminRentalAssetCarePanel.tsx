@@ -3,7 +3,11 @@
 import {useEffect,useMemo,useState} from 'react';
 import AdminFieldReport from '@/components/AdminFieldReport';
 
-type Asset={id:string;asset_no:string;title:string;status:string;location_text?:string|null};
+type Asset={
+  id:string;asset_no:string;title:string;status:string;location_text?:string|null;
+  current_consultation_id?:string|null;
+  customer?:{customer_name?:string|null;name?:string|null;phone?:string|null;address?:string|null}|null;
+};
 type Technician={id:string;name:string;team_name?:string|null;is_active?:boolean};
 type Care={
   id:string;schedule_kind:string;assignee?:string|null;scheduled_at?:string|null;status?:string|null;
@@ -55,10 +59,15 @@ export default function AdminRentalAssetCarePanel({
       }
     }catch(error){console.error(error);setMessage('점검·정비 정보를 불러오지 못했습니다.');}
   }
-  useEffect(()=>{setLocation(asset.location_text||'');void load()},[asset.id]);
+  useEffect(()=>{
+    setLocation(asset.customer?.address||asset.location_text||'');
+    if(asset.status==='렌탈중')setCareType('inspection');
+    void load();
+  },[asset.id]);
 
-  const canInspection=['렌탈가능','점검중'].includes(asset.status);
-  const canMaintenance=['점검중','정비중','폐기검토'].includes(asset.status);
+  const customerSiteCare=asset.status==='렌탈중'&&Boolean(asset.current_consultation_id);
+  const canInspection=['렌탈가능','점검중','렌탈중'].includes(asset.status);
+  const canMaintenance=['점검중','정비중','폐기검토','렌탈중'].includes(asset.status);
   const canCreate=useMemo(()=>!active&&(careType==='inspection'?canInspection:canMaintenance),[active,careType,canInspection,canMaintenance]);
 
   async function createSchedule(){
@@ -83,11 +92,12 @@ export default function AdminRentalAssetCarePanel({
     <header><div><p>ASSET CARE HISTORY</p><h3>점검·정비 관리</h3><span>기사 전용 보고서와 관리자 승인 결과를 자산 상태에 연결합니다.</span></div>{active&&<em>{active.schedule_kind==='rental_asset_maintenance'?'정비':'점검'} 진행 중</em>}</header>
     {message&&<aside>{message}<button type="button" onClick={()=>setMessage('')}>×</button></aside>}
     <div className="rental-care-create">
-      <label><span>업무 유형</span><select value={careType} onChange={event=>setCareType(event.target.value as 'inspection'|'maintenance')}><option value="inspection">출고 전·반납 후 점검</option><option value="maintenance">자산 정비</option></select></label>
+      {customerSiteCare&&<p className="wide">현재 고객이 사용 중인 자산입니다. 고객 연락처와 설치 주소가 기사 일정에 자동 연결됩니다.</p>}
+      <label><span>업무 유형</span><select value={careType} onChange={event=>setCareType(event.target.value as 'inspection'|'maintenance')}><option value="inspection">{customerSiteCare?'고객 현장 예방점검':'출고 전·반납 후 점검'}</option><option value="maintenance">{customerSiteCare?'고객 현장 후속정비':'자산 정비'}</option></select></label>
       <label><span>담당기사</span><select value={assignee} onChange={event=>setAssignee(event.target.value)}><option value="">기사를 선택하세요</option>{technicians.map(item=><option key={item.id}>{item.name}</option>)}</select></label>
       <label><span>예정일</span><input type="datetime-local" value={scheduledAt} onChange={event=>setScheduledAt(event.target.value)}/></label>
       <label><span>예상 시간</span><input type="number" min="30" max="480" step="30" value={duration} onChange={event=>setDuration(Number(event.target.value))}/></label>
-      <label className="wide"><span>점검·정비 위치</span><input value={location} onChange={event=>setLocation(event.target.value)} placeholder="예: 고양 물류창고 정비구역"/></label>
+      <label className="wide"><span>점검·정비 위치</span><input value={location} onChange={event=>setLocation(event.target.value)} placeholder={customerSiteCare?'고객 설치 주소':'예: 고양 물류창고 정비구역'}/></label>
       <label className="wide"><span>기사 전달사항</span><textarea value={memo} onChange={event=>setMemo(event.target.value)} placeholder="중점 확인 항목이나 정비 요청사항을 입력하세요."/></label>
       <button type="button" disabled={saving||!canCreate} onClick={()=>void createSchedule()}>{saving?'생성 중…':active?'진행 중인 일정 있음':canCreate?'기사 일정 생성':`현재 ${asset.status} 상태에서는 생성 불가`}</button>
     </div>

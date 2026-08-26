@@ -8,6 +8,7 @@ const menus=[
   {href:'/admin/dashboard',label:'대시보드'},
   {href:'/admin/consultations',label:'상담 CRM'},
   {href:'/admin/rental',label:'렌탈관리'},
+  {href:'/admin/rental/maintenance',label:'예방점검'},
   {href:'/admin/products',label:'상품관리'},
   {href:'/admin/schedule',label:'현장 캘린더'},
   {href:'/admin/dispatch',label:'자동배정'},

@@ -8,6 +8,7 @@ import {
   statusLocation,
   syncRentalProductFromAssets,
 } from '@/lib/rentalAsset';
+import {addMonthsDate} from '@/lib/rentalMaintenance';
 
 export const dynamic='force-dynamic';
 
@@ -273,6 +274,12 @@ export async function PATCH(
             location_type:approvalStatus==='승인'?'고객설치':'창고',
             location_text:approvalStatus==='승인'?(consultation.address||asset.location_text):asset.location_text,
             installed_at:approvalStatus==='승인'?(schedule.completed_at||now):asset.installed_at,
+            next_inspection_due_at:approvalStatus==='승인'
+              ?addMonthsDate(
+                String(schedule.completed_at||now).slice(0,10),
+                Number(asset.inspection_interval_months||6)
+              )
+              :asset.next_inspection_due_at,
             current_consultation_id:schedule.consultation_id,
             updated_at:now,
           }).eq('id',asset.id);
@@ -400,33 +407,46 @@ export async function PATCH(
         렌탈가능:'렌탈가능',추가점검:'점검중',정비필요:'정비중',폐기검토:'폐기검토',
       };
       const workingStatus=scheduleKind==='rental_asset_maintenance'?'정비중':'점검중';
-      const nextStatus=approvalStatus==='승인'
-        ?approvedStatusMap[String(schedule.asset_care_result)]||workingStatus
-        :workingStatus;
+      const customerOperating=Boolean(asset.current_consultation_id)&&
+        ['렌탈중','회수예정'].includes(String(asset.status));
+      const nextStatus=customerOperating
+        ?String(asset.status)
+        :approvalStatus==='승인'
+          ?approvedStatusMap[String(schedule.asset_care_result)]||workingStatus
+          :workingStatus;
       const assetPayload:Record<string,unknown>={
         status:nextStatus,
-        location_type:statusLocation(nextStatus as any),
+        location_type:customerOperating?asset.location_type:statusLocation(nextStatus as any),
         updated_at:now,
       };
       if(approvalStatus==='승인'){
         if(scheduleKind==='rental_asset_maintenance')assetPayload.last_maintained_at=schedule.completed_at||now;
         else assetPayload.last_inspected_at=schedule.completed_at||now;
+        assetPayload.next_inspection_due_at=
+          customerOperating&&['추가점검','정비필요','폐기검토'].includes(String(schedule.asset_care_result))
+            ?String(schedule.completed_at||now).slice(0,10)
+            :String(schedule.asset_care_result)==='폐기검토'
+              ?null
+              :addMonthsDate(
+            String(schedule.completed_at||now).slice(0,10),
+            Number(asset.inspection_interval_months||6)
+          );
         const conditionGradeMap:Record<string,string>={정상:'A급',경미오염:'B급',사용흔적:'B급',수리필요:'정비필요',심각손상:'C급'};
         assetPayload.condition_grade=conditionGradeMap[String(schedule.asset_care_condition)]||asset.condition_grade;
       }
       const {error:assetUpdateError}=await supabase.from('rental_assets').update(assetPayload).eq('id',asset.id);
       if(assetUpdateError)throw assetUpdateError;
-      if(String(asset.status)!==nextStatus){
-        await recordRentalAssetEvent({
-          supabase,assetId:asset.id,scheduleId:schedule.id,
-          eventType:approvalStatus==='승인'
-            ?(scheduleKind==='rental_asset_maintenance'?'maintenance_approved':'inspection_approved')
-            :(approvalStatus==='반려'?'asset_care_rejected':'asset_care_review_reset'),
-          fromStatus:asset.status,toStatus:nextStatus,actorType:'admin',
-          detail:{approval_status:approvalStatus,condition:schedule.asset_care_condition,
-            result:schedule.asset_care_result,rejection_reason:rejectionReason||null},
-        });
-      }
+      await recordRentalAssetEvent({
+        supabase,assetId:asset.id,consultationId:asset.current_consultation_id,
+        scheduleId:schedule.id,
+        eventType:approvalStatus==='승인'
+          ?(scheduleKind==='rental_asset_maintenance'?'maintenance_approved':'inspection_approved')
+          :(approvalStatus==='반려'?'asset_care_rejected':'asset_care_review_reset'),
+        fromStatus:asset.status,toStatus:nextStatus,actorType:'admin',
+        detail:{approval_status:approvalStatus,condition:schedule.asset_care_condition,
+          result:schedule.asset_care_result,rejection_reason:rejectionReason||null,
+          customer_site:customerOperating},
+      });
       productUpdated=await syncRentalProductFromAssets(supabase,asset.product_id);
     }
 
