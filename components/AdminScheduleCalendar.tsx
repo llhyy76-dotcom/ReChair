@@ -73,9 +73,15 @@ function isRentalRetrieval(item:any){
   return normalizeScheduleKind(item)==='rental_retrieval';
 }
 
+function isRentalAssetCare(item:any){
+  return ['rental_asset_inspection','rental_asset_maintenance'].includes(normalizeScheduleKind(item));
+}
+
 function rentalJobLabel(item:any){
   if(isRentalInstallation(item))return '렌탈 설치';
   if(isRentalRetrieval(item))return '렌탈 회수';
+  if(normalizeScheduleKind(item)==='rental_asset_inspection')return '자산 점검';
+  if(normalizeScheduleKind(item)==='rental_asset_maintenance')return '자산 정비';
   return '';
 }
 
@@ -203,9 +209,9 @@ export default function AdminScheduleCalendar(){
   return <div className="ops">
     <header className="ops-title-row">
       <div>
-        <p>RECHAIR ADMIN</p>
+        <p>ANMA WORLD ADMIN</p>
         <h1>현장 운영 캘린더</h1>
-        <span>AS와 렌탈 설치·회수 일정을 월·주·일 단위로 관리합니다.</span>
+        <span>AS와 렌탈 설치·회수·자산 점검·정비 일정을 월·주·일 단위로 관리합니다.</span>
       </div>
       <nav>
         <a href="/admin/dispatch">자동배정</a>
@@ -278,8 +284,8 @@ export default function AdminScheduleCalendar(){
           return <article key={key} className={`${muted?'muted ':''}${today?'today':''}`}>
             <button className="month-date" onClick={()=>openDay(day)}>{day.getDate()}</button>
             <div className="month-events">
-              {dayItems.slice(0,4).map(item=><button key={item.id} className={`month-event ${getDisplayStatusClass(item)} ${isRentalInstallation(item)?'rental-installation-event':isRentalRetrieval(item)?'rental-retrieval-event':''}`} onClick={()=>setSelected({...item})}>
-                <time>{formatTime(item.scheduled_at)}</time><span>{item.customer_name}</span>{rentalJobLabel(item)&&<em>{isRentalRetrieval(item)?'회수':'설치'}</em>}
+              {dayItems.slice(0,4).map(item=><button key={item.id} className={`month-event ${getDisplayStatusClass(item)} ${isRentalInstallation(item)?'rental-installation-event':isRentalRetrieval(item)?'rental-retrieval-event':isRentalAssetCare(item)?'rental-installation-event':''}`} onClick={()=>setSelected({...item})}>
+                <time>{formatTime(item.scheduled_at)}</time><span>{item.customer_name}</span>{rentalJobLabel(item)&&<em>{rentalJobLabel(item)}</em>}
               </button>)}
               {dayItems.length>4&&<button className="month-more" onClick={()=>openDay(day)}>+{dayItems.length-4}건 더보기</button>}
             </div>

@@ -34,7 +34,7 @@ export default function TechnicianLoginForm(){
 
   return <form className="tech-login-card" onSubmit={submit}>
     <div>
-      <p>RECHAIR FIELD</p>
+      <p>ANMA WORLD FIELD</p>
       <h1>기사 로그인</h1>
       <span>본인 기사·팀 이름과 PIN을 입력하세요.</span>
     </div>

@@ -11,7 +11,7 @@ export default function Services() {
   return (
     <section id="services" className="section service-section">
       <div className="section-heading">
-        <span>ReChair Service</span>
+        <span>Anma World Service</span>
         <h2>필요한 서비스를 바로 선택하세요</h2>
       </div>
       <div className="service-grid">

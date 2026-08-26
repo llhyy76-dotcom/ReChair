@@ -74,7 +74,7 @@ export default function AdminTechnicianAvailability(){
 
   return <div className="ta">
     <header>
-      <div><p>RECHAIR ADMIN</p><h1>기사 근무·휴무 관리</h1><span>자동배정에서 휴무, 연차, 교육 및 근무시간을 반영합니다.</span></div>
+      <div><p>ANMA WORLD ADMIN</p><h1>기사 근무·휴무 관리</h1><span>자동배정에서 휴무, 연차, 교육 및 근무시간을 반영합니다.</span></div>
       <nav><a href="/admin/dispatch">자동배정</a><a href="/admin/technicians">기사관리</a><a href="/admin/schedule">AS 캘린더</a></nav>
     </header>
 

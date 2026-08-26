@@ -1,6 +1,7 @@
 'use client';
 
 import {useCallback,useEffect,useMemo,useState} from 'react';
+import AdminRentalAssetCarePanel from '@/components/AdminRentalAssetCarePanel';
 
 const STATUSES=['전체','렌탈가능','배정완료','설치예약','렌탈중','회수예정','점검중','정비중','폐기검토','폐기완료'];
 const MANUAL_STATUSES=['렌탈가능','점검중','정비중','폐기검토','폐기완료'];
@@ -157,7 +158,7 @@ export default function AdminRentalAssets(){
   return <main className="rental-assets-page">
     <section className="rental-assets-shell">
       <header className="rental-assets-title">
-        <div><p>RECHAIR RENTAL ASSETS</p><h1>개별 렌탈 자산대장</h1><span>안마의자 한 대마다 자산번호·제조번호·설치·회수 상태를 추적합니다.</span></div>
+        <div><p>ANMA WORLD RENTAL ASSETS</p><h1>개별 렌탈 자산대장</h1><span>안마의자 한 대마다 자산번호·제조번호·설치·회수 상태를 추적합니다.</span></div>
         <nav><a href="/admin/rental">상담·계약</a><a href="/admin/rental/operations">납부·회수</a></nav>
       </header>
 
@@ -208,6 +209,7 @@ export default function AdminRentalAssets(){
             <label className="wide"><span>관리 메모</span><textarea value={form.memo} onChange={event=>setForm({...form,memo:event.target.value})} placeholder="점검 이력, 외관 상태, 보관 특이사항을 기록하세요."/></label>
           </div>
           {selected&&<section className="rental-asset-current"><div><span>현재 고객</span><b>{selected.customer?.customer_name||selected.customer?.name||'배정 없음'}</b></div><div><span>현재 위치</span><b>{selected.location_type} · {selected.location_text||'-'}</b></div><div><span>최근 변경</span><b>{dateTime(selected.updated_at)}</b></div></section>}
+          {selected&&<AdminRentalAssetCarePanel asset={selected} onAssetUpdated={()=>void load(selected.id)}/>} 
           {selected&&events.length>0&&<details className="rental-asset-history">
             <summary>자산 변경이력 {events.length}건</summary>
             <div>{events.slice(0,20).map(event=><article key={event.id}>

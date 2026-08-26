@@ -63,7 +63,7 @@ export default async function ServiceDetailPage({ params }: ServicePageProps) {
         <div className="service-detail-card">
           <a className="service-back-link" href="/">← 메인으로</a>
           <div className="service-detail-icon">{service.icon}</div>
-          <p className="eyebrow">ReChair Service</p>
+          <p className="eyebrow">Anma World Service</p>
           <h1>{service.title}</h1>
           <p className="service-detail-subtitle">{service.subtitle}</p>
 

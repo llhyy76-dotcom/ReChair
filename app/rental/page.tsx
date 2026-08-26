@@ -26,7 +26,7 @@ export default function RentalPage(){
   return <main className="rental-page">
     <section className="rental-hero">
       <div>
-        <p>RECHAIR RENTAL</p>
+        <p>ANMA WORLD RENTAL</p>
         <h1>안마의자 렌탈</h1>
         <span>사용 목적에 맞는 렌탈 형태를 선택해 주세요.</span>
       </div>

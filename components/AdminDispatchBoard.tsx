@@ -142,7 +142,7 @@ export default function AdminDispatchBoard(){
   return <div className="dispatch">
     <header>
       <div>
-        <p>RECHAIR ADMIN</p>
+        <p>ANMA WORLD ADMIN</p>
         <div className="dispatch-title-row"><h1>스마트 자동배정</h1><b className="dispatch-version">정확도 개선 v3</b></div>
         <span>담당지역·업무량·일정 충돌을 함께 계산해 배정 후보를 추천합니다.</span>
       </div>

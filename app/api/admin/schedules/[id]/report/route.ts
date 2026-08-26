@@ -20,6 +20,7 @@ export async function GET(
       .select(`
         id,
         consultation_id,
+        rental_asset_id,
         schedule_kind,
         customer_name,
         phone,
@@ -46,7 +47,11 @@ export async function GET(
         report_reviewed_at,
         report_reviewed_by,
         rental_return_condition,
-        rental_return_disposition
+        rental_return_disposition,
+        asset_care_checklist,
+        asset_care_condition,
+        asset_care_result,
+        asset_care_recommendation
       `)
       .eq('id',id)
       .single();

@@ -132,7 +132,7 @@ export default function RentalContractCustomer({token}:{token:string}){
   if(loading)return <main className="rc-contract-page"><div className="rc-contract-state"><b>계약서를 불러오는 중입니다.</b></div></main>;
 
   if(verificationRequired)return <main className="rc-contract-page"><section className="rc-contract-verify">
-    <p>RECHAIR SECURE CONTRACT</p><h1>렌탈 계약서 확인</h1>
+    <p>ANMA WORLD SECURE CONTRACT</p><h1>렌탈 계약서 확인</h1>
     <span>계약정보 보호를 위해 계약서에 등록된 휴대전화 번호를 입력해 주세요.</span>
     <div className="rc-contract-masked">등록 연락처 <b>{maskedPhone}</b></div>
     <form onSubmit={verifyPhone}><label><span>휴대전화 번호</span><input type="tel" inputMode="numeric" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="010-0000-0000" required/></label>{error&&<p className="rc-contract-error">{error}</p>}<button disabled={busy}>{busy?'확인 중…':'계약서 열기'}</button></form>

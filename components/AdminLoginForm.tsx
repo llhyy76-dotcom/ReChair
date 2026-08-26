@@ -24,7 +24,7 @@ export default function AdminLoginForm(){
   }
 
   return <form className="admin-login-card" onSubmit={submit}>
-    <div><p>RECHAIR ADMIN</p><h1>관리자 로그인</h1><span>관리자 비밀번호를 입력하세요.</span></div>
+    <div><p>ANMA WORLD ADMIN</p><h1>관리자 로그인</h1><span>관리자 비밀번호를 입력하세요.</span></div>
     <label><span>비밀번호</span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="관리자 비밀번호"/></label>
     {message&&<aside>{message}</aside>}
     <button disabled={loading||!password}>{loading?'확인 중':'로그인'}</button>

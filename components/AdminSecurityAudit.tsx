@@ -22,7 +22,7 @@ export default function AdminSecurityAudit(){
 
   return <div className="security-audit">
     <header>
-      <div><p>RECHAIR ADMIN</p><h1>보안 및 접속 기록</h1><span>관리자 로그인과 로그아웃 이력을 확인합니다.</span></div>
+      <div><p>ANMA WORLD ADMIN</p><h1>보안 및 접속 기록</h1><span>관리자 로그인과 로그아웃 이력을 확인합니다.</span></div>
       <nav><a href="/admin/dashboard">대시보드</a><a href="/admin/technician-access">기사 접근권한</a></nav>
     </header>
     {message&&<aside>{message}</aside>}

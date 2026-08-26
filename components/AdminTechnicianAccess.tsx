@@ -52,7 +52,7 @@ export default function AdminTechnicianAccess(){
   const fmt=(v?:string)=>v?new Date(v).toLocaleString('ko-KR'):'-';
 
   return <div className="access">
-    <header><div><p>RECHAIR ADMIN</p><h1>기사 접근권한</h1><span>PIN과 로그인 세션을 관리합니다.</span></div>
+    <header><div><p>ANMA WORLD ADMIN</p><h1>기사 접근권한</h1><span>PIN과 로그인 세션을 관리합니다.</span></div>
     <nav><a href="/admin/dashboard">대시보드</a><a href="/admin/technicians">기사 관리</a><a href="/admin/schedule">AS 캘린더</a></nav></header>
     {message&&<aside>{message}</aside>}
     <section className="summary">

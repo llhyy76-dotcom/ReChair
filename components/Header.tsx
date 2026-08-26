@@ -5,7 +5,7 @@ export default function Header() {
   return (
     <header className={`site-header rc-final-header ${styles.headerFix}`}>
       <div className={`header-inner rc-final-header-inner ${styles.innerFix}`}>
-        <a href="/" className={`brand rc-final-brand ${styles.brandFix}`} aria-label="ReChair 홈">
+        <a href="/" className={`brand rc-final-brand ${styles.brandFix}`} aria-label="Anma World 홈">
           <ReChairLogo />
         </a>
 

@@ -1,9 +1,9 @@
 export default function ReChairLogo() {
   return (
-    <span className="rc-logo rc-logo-refgear" aria-label="ReChair">
+    <span className="rc-logo rc-logo-refgear" aria-label="Anma World">
       <span className="rc-logo-words">
-        <span className="rc-logo-re">Re</span>
-        <span className="rc-logo-chair">Chair</span>
+        <span className="rc-logo-re">Anma</span>
+        <span className="rc-logo-chair">World</span>
       </span>
 
       <span className="rc-logo-gears rc-ref-gears" aria-hidden="true">

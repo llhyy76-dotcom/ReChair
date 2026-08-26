@@ -54,7 +54,7 @@ export default function AdminDashboard() {
   return (
     <div className="rc-dashboard">
       <header className="rc-dashboard-head">
-        <div><p>RECHAIR ADMIN</p><h1>운영 대시보드</h1><span>상담 상태를 중복 없이 구분합니다.</span></div>
+        <div><p>ANMA WORLD ADMIN</p><h1>운영 대시보드</h1><span>상담 상태를 중복 없이 구분합니다.</span></div>
         <button onClick={load}>새로고침</button>
       </header>
 

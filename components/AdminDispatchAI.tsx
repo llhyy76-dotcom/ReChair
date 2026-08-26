@@ -184,7 +184,7 @@ export default function AdminDispatchAI(){
   return <main className="dispatch-ai-page">
     <section className="dispatch-ai-hero">
       <div>
-        <p>RECHAIR OMS v0.6.1</p>
+        <p>ANMA WORLD OMS v0.6.1</p>
         <h1>AI 자동배정센터</h1>
         <span>AI 추천 → 관리자 선택 → 배정 확정 → AS 캘린더까지 한 번에 연결합니다.</span>
       </div>

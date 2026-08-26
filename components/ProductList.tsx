@@ -4,7 +4,7 @@ export default function ProductList() {
   return (
     <section className="product-section rc-products" id="products">
       <div className="container rc-products-container">
-        <p className="eyebrow">ReChair Products</p>
+        <p className="eyebrow">Anma World Products</p>
         <h2>판매 가능 상품</h2>
         <p className="rc-products-lead">
           현재 상담 가능한 중고·리퍼 안마의자입니다. 상품 상태와 가격은 상담 시점에 따라 변동될 수 있습니다.

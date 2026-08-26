@@ -2274,16 +2274,16 @@ button, input, select, textarea { font: inherit; }
   line-height: .78 !important;
   font-style: italic !important;
   font-weight: 1000 !important;
-  letter-spacing: -2.2px !important;
+  letter-spacing: -1.7px !important;
 }
 
 .rc-logo-refgear .rc-logo-re {
-  font-size: 34px !important;
+  font-size: 31px !important;
   color: #1465ff !important;
 }
 
 .rc-logo-refgear .rc-logo-chair {
-  font-size: 30px !important;
+  font-size: 28px !important;
   color: #071126 !important;
 }
 
@@ -2342,13 +2342,17 @@ button, input, select, textarea { font: inherit; }
   fill: #071126 !important;
 }
 
+/* Anma World v0.8.8 rental asset care review */
+.admin-report-care-checks{margin-top:18px;border:1px solid #dfe8f3;border-radius:16px;padding:16px;background:#f8fbff}.admin-report-care-checks h3{margin:0 0 12px}.admin-report-care-checks>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.admin-report-care-checks article{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:10px;padding:10px;background:#fff}.admin-report-care-checks span{color:#64748b;font-size:11px}.admin-report-care-checks strong{border-radius:999px;padding:4px 7px;background:#e8f7ee;color:#08783f;font-size:10px}.admin-report-care-checks strong[data-value="이상"]{background:#fff1f2;color:#be123c}.admin-report-care-checks strong[data-value="미입력"]{background:#edf2f7;color:#64748b}
+@media(max-width:720px){.admin-report-care-checks>div{grid-template-columns:1fr 1fr}}
+
 @media (max-width: 900px) {
   .rc-logo-refgear .rc-logo-re {
-    font-size: 40px !important;
+    font-size: 35px !important;
   }
 
   .rc-logo-refgear .rc-logo-chair {
-    font-size: 36px !important;
+    font-size: 32px !important;
   }
 
   .rc-logo-refgear .rc-logo-gears.rc-ref-gears {
@@ -2370,11 +2374,11 @@ button, input, select, textarea { font: inherit; }
 
 @media (max-width: 390px) {
   .rc-logo-refgear .rc-logo-re {
-    font-size: 34px !important;
+    font-size: 31px !important;
   }
 
   .rc-logo-refgear .rc-logo-chair {
-    font-size: 30px !important;
+    font-size: 28px !important;
   }
 
   .rc-logo-refgear .rc-logo-gears.rc-ref-gears {

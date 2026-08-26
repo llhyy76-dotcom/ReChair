@@ -57,7 +57,7 @@ export default function AdminHeader(){
   return <header className="admin-global-header">
     <div className="admin-header-inner">
       <Link href="/admin/dashboard" className="admin-brand">
-        <span>ReChair</span>
+        <span>Anma World</span>
         <small>ADMIN</small>
       </Link>
 

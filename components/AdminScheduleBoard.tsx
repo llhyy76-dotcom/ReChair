@@ -30,7 +30,7 @@ export default function AdminScheduleBoard(){
   }
 
   return <div className="schedule">
-    <header><div><p>RECHAIR ADMIN</p><h1>AS 일정 관리</h1><span>기사 배정과 방문 진행상태를 관리합니다.</span></div>
+    <header><div><p>ANMA WORLD ADMIN</p><h1>AS 일정 관리</h1><span>기사 배정과 방문 진행상태를 관리합니다.</span></div>
     <nav><a href="/admin/dashboard">대시보드</a><a href="/admin/consultations">상담 CRM</a></nav></header>
 
     <section className="controls"><label>조회일<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button onClick={load}>새로고침</button></section>

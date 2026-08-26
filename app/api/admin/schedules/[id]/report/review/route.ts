@@ -84,7 +84,11 @@ export async function PATCH(
         completed_at,
         field_report_updated_at,
         rental_return_condition,
-        rental_return_disposition
+        rental_return_disposition,
+        asset_care_checklist,
+        asset_care_condition,
+        asset_care_result,
+        asset_care_recommendation
       `)
       .eq('id',id)
       .single();
@@ -114,6 +118,7 @@ export async function PATCH(
     );
 
     const scheduleKind=normalizeScheduleKind(schedule);
+    const isAssetCare=['rental_asset_inspection','rental_asset_maintenance'].includes(scheduleKind);
 
     if(!hasSubmittedReport){
       return NextResponse.json(
@@ -144,6 +149,15 @@ export async function PATCH(
     ){
       return NextResponse.json({
         error:'설치환경, 설치·작동시험, 고객 안내, 고객 서명이 모두 기록되어야 승인할 수 있습니다.',
+      },{status:400});
+    }
+    if(
+      isAssetCare&&approvalStatus==='승인'&&
+      (!schedule.asset_care_condition||!schedule.asset_care_result||
+        !schedule.asset_care_recommendation||!schedule.symptom_text||!schedule.action_text)
+    ){
+      return NextResponse.json({
+        error:'점검표, 확인 내용, 조치 내용, 최종 판정, 후속 권고가 모두 기록되어야 승인할 수 있습니다.',
       },{status:400});
     }
 
@@ -373,6 +387,47 @@ export async function PATCH(
           productUpdated=true;
         }
       }
+    }
+
+    if(isAssetCare&&schedule.rental_asset_id){
+      const {data:asset,error:assetLoadError}=await supabase
+        .from('rental_assets').select('*').eq('id',schedule.rental_asset_id).maybeSingle();
+      if(assetLoadError)throw assetLoadError;
+      if(!asset){
+        return NextResponse.json({error:'연결된 렌탈 자산을 찾을 수 없습니다.'},{status:404});
+      }
+      const approvedStatusMap:Record<string,string>={
+        렌탈가능:'렌탈가능',추가점검:'점검중',정비필요:'정비중',폐기검토:'폐기검토',
+      };
+      const workingStatus=scheduleKind==='rental_asset_maintenance'?'정비중':'점검중';
+      const nextStatus=approvalStatus==='승인'
+        ?approvedStatusMap[String(schedule.asset_care_result)]||workingStatus
+        :workingStatus;
+      const assetPayload:Record<string,unknown>={
+        status:nextStatus,
+        location_type:statusLocation(nextStatus as any),
+        updated_at:now,
+      };
+      if(approvalStatus==='승인'){
+        if(scheduleKind==='rental_asset_maintenance')assetPayload.last_maintained_at=schedule.completed_at||now;
+        else assetPayload.last_inspected_at=schedule.completed_at||now;
+        const conditionGradeMap:Record<string,string>={정상:'A급',경미오염:'B급',사용흔적:'B급',수리필요:'정비필요',심각손상:'C급'};
+        assetPayload.condition_grade=conditionGradeMap[String(schedule.asset_care_condition)]||asset.condition_grade;
+      }
+      const {error:assetUpdateError}=await supabase.from('rental_assets').update(assetPayload).eq('id',asset.id);
+      if(assetUpdateError)throw assetUpdateError;
+      if(String(asset.status)!==nextStatus){
+        await recordRentalAssetEvent({
+          supabase,assetId:asset.id,scheduleId:schedule.id,
+          eventType:approvalStatus==='승인'
+            ?(scheduleKind==='rental_asset_maintenance'?'maintenance_approved':'inspection_approved')
+            :(approvalStatus==='반려'?'asset_care_rejected':'asset_care_review_reset'),
+          fromStatus:asset.status,toStatus:nextStatus,actorType:'admin',
+          detail:{approval_status:approvalStatus,condition:schedule.asset_care_condition,
+            result:schedule.asset_care_result,rejection_reason:rejectionReason||null},
+        });
+      }
+      productUpdated=await syncRentalProductFromAssets(supabase,asset.product_id);
     }
 
     return NextResponse.json({

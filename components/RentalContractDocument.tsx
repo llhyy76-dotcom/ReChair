@@ -33,7 +33,7 @@ export default function RentalContractDocument({snapshot,contract}:{snapshot:any
 
   return <div className="rental-contract-document">
     <header>
-      <p>RECHAIR RENTAL AGREEMENT</p>
+      <p>ANMA WORLD RENTAL AGREEMENT</p>
       <h1>안마의자 렌탈 계약서</h1>
       <span>{snapshot.contract_type==='commercial'?'영업용(코인형) 렌탈':'개인용 렌탈'} · 계약자 {entityLabel} · {snapshot.contract_no} · v{contract.version}</span>
     </header>

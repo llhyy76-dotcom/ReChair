@@ -262,7 +262,7 @@ export default function AdminRentalOperations(){
     <section className="rental-ops-shell">
       <header className="rental-ops-title">
         <div>
-          <p>RECHAIR RENTAL OPERATIONS</p>
+          <p>ANMA WORLD RENTAL OPERATIONS</p>
           <h1>렌탈 운영·납부센터</h1>
           <span>월 납부·미납·계약 종료와 제품 회수까지 한 화면에서 관리합니다.</span>
         </div>

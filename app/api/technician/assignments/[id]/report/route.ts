@@ -19,6 +19,10 @@ const ALLOWED_PHOTO_TYPES=[
 
 const RETURN_CONDITIONS=['정상','경미손상','수리필요','심각손상','부품누락'];
 const RETURN_DISPOSITIONS=['재렌탈가능','점검필요','정비필요','폐기검토'];
+const CARE_CONDITIONS=['정상','경미오염','사용흔적','수리필요','심각손상'];
+const CARE_RESULTS=['렌탈가능','추가점검','정비필요','폐기검토'];
+const CARE_CHECKS=['power','remote','massage','airbag','noise','upholstery','safety','cleaning'];
+const CARE_CHECK_VALUES=['정상','이상','해당없음'];
 
 function unauthorizedResponse(){
   return NextResponse.json(
@@ -128,7 +132,8 @@ export async function PATCH(
         assignee,
         completed_at,
         schedule_kind,
-        service_type
+        service_type,
+        report_approval_status
       `)
       .eq('id',id)
       .eq('assignee',session.technician.name)
@@ -148,12 +153,22 @@ export async function PATCH(
     const scheduleKind=normalizeScheduleKind(currentSchedule);
     const isRentalInstallation=scheduleKind==='rental_installation';
     const isRentalRetrieval=scheduleKind==='rental_retrieval';
+    const isAssetCare=['rental_asset_inspection','rental_asset_maintenance'].includes(scheduleKind);
+    if(currentSchedule.report_approval_status==='승인'){
+      return NextResponse.json({error:'승인 완료된 보고서는 수정할 수 없습니다.'},{status:409});
+    }
     const symptomText=String(body.symptom_text||'').trim();
     const actionText=String(body.action_text||'').trim();
     const partsText=String(body.replaced_parts||'').trim();
     const confirmationText=String(body.customer_confirmation||'').trim();
     const returnCondition=String(body.rental_return_condition||'').trim();
     const returnDisposition=String(body.rental_return_disposition||'').trim();
+    const careChecklist=body.asset_care_checklist&&typeof body.asset_care_checklist==='object'
+      ?body.asset_care_checklist as Record<string,string>
+      :{};
+    const careCondition=String(body.asset_care_condition||'').trim();
+    const careResult=String(body.asset_care_result||'').trim();
+    const careRecommendation=String(body.asset_care_recommendation||'').trim();
     if(isRentalInstallation&&(!symptomText||!actionText||!confirmationText)){
       return NextResponse.json({
         error:'설치환경, 설치·작동시험 내용, 고객 안내 확인을 모두 입력해 주세요.',
@@ -164,6 +179,28 @@ export async function PATCH(
     }
     if(isRentalRetrieval&&!RETURN_DISPOSITIONS.includes(returnDisposition)){
       return NextResponse.json({error:'회수 후 처리방향을 선택해 주세요.'},{status:400});
+    }
+    if(isAssetCare){
+      if(CARE_CHECKS.some(key=>!CARE_CHECK_VALUES.includes(String(careChecklist[key]||'')))){
+        return NextResponse.json({error:'모든 자산 점검 항목을 기록해 주세요.'},{status:400});
+      }
+      if(!CARE_CONDITIONS.includes(careCondition)){
+        return NextResponse.json({error:'자산의 종합 상태를 선택해 주세요.'},{status:400});
+      }
+      if(!CARE_RESULTS.includes(careResult)){
+        return NextResponse.json({error:'자산의 최종 판정을 선택해 주세요.'},{status:400});
+      }
+      if(!symptomText||!actionText||!careRecommendation){
+        return NextResponse.json({error:'확인 내용, 조치 내용, 후속 권고를 모두 입력해 주세요.'},{status:400});
+      }
+      const {data:requiredPhotos,error:requiredPhotoError}=await supabase
+        .from('service_schedule_photos').select('photo_type').eq('schedule_id',id)
+        .in('photo_type',['front','side','label']);
+      if(requiredPhotoError)throw requiredPhotoError;
+      const registered=new Set((requiredPhotos||[]).map(photo=>String(photo.photo_type)));
+      if(['front','side','label'].some(type=>!registered.has(type))){
+        return NextResponse.json({error:'정면·측면·제품 라벨 사진을 모두 등록해 주세요.'},{status:400});
+      }
     }
 
     const payload={
@@ -204,6 +241,12 @@ export async function PATCH(
       ...(isRentalRetrieval?{
         rental_return_condition:returnCondition,
         rental_return_disposition:returnDisposition,
+      }:{}),
+      ...(isAssetCare?{
+        asset_care_checklist:careChecklist,
+        asset_care_condition:careCondition,
+        asset_care_result:careResult,
+        asset_care_recommendation:careRecommendation,
       }:{}),
     };
     const {data,error}=await supabase
@@ -314,7 +357,7 @@ export async function POST(
     // 로그인한 기사에게 실제 배정된 일정인지 확인
     const {data:schedule,error:scheduleError}=await supabase
       .from('service_schedules')
-      .select('id,assignee')
+      .select('id,assignee,report_approval_status')
       .eq('id',id)
       .eq('assignee',session.technician.name)
       .single();
@@ -328,6 +371,9 @@ export async function POST(
           status:403,
         }
       );
+    }
+    if(schedule.report_approval_status==='승인'){
+      return NextResponse.json({error:'승인 완료된 보고서에는 사진을 추가할 수 없습니다.'},{status:409});
     }
 
     const originalExtension=
@@ -474,7 +520,7 @@ export async function DELETE(
 
     const {data:schedule,error:scheduleError}=await supabase
       .from('service_schedules')
-      .select('id,assignee')
+      .select('id,assignee,report_approval_status')
       .eq('id',id)
       .eq('assignee',session.technician.name)
       .single();
@@ -488,6 +534,9 @@ export async function DELETE(
           status:403,
         }
       );
+    }
+    if(schedule.report_approval_status==='승인'){
+      return NextResponse.json({error:'승인 완료된 보고서의 사진은 삭제할 수 없습니다.'},{status:409});
     }
 
     const {data:photo,error:photoLoadError}=await supabase

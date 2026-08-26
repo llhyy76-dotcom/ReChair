@@ -3,6 +3,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import TechnicianFieldReport from '@/components/TechnicianFieldReport';
+import TechnicianRentalAssetCareReport from '@/components/TechnicianRentalAssetCareReport';
 import {normalizeScheduleKind} from '@/lib/scheduleKind';
 import styles from './TechnicianMobileApp.module.css';
 
@@ -126,7 +127,17 @@ function jobKindLabel(item:Assignment){
   const scheduleKind=normalizeScheduleKind(item);
   if(scheduleKind==='rental_installation')return '렌탈 설치';
   if(scheduleKind==='rental_retrieval')return '렌탈 회수';
+  if(scheduleKind==='rental_asset_inspection')return '자산 점검';
+  if(scheduleKind==='rental_asset_maintenance')return '자산 정비';
   return '';
+}
+
+function assignmentName(item:Assignment){
+  const kind=normalizeScheduleKind(item);
+  if(['rental_asset_inspection','rental_asset_maintenance'].includes(kind)){
+    return item.customer_name;
+  }
+  return `${item.customer_name} 고객`;
 }
 
 export default function TechnicianMobileApp(){
@@ -142,6 +153,10 @@ export default function TechnicianMobileApp(){
   const [isOnline,setIsOnline]=useState(true);
   const [nowMs,setNowMs]=useState(()=>Date.now());
   const [gpsState,setGpsState]=useState<'unknown'|'granted'|'denied'|'unsupported'>('unknown');
+  const reportItem=useMemo(
+    ()=>items.find(item=>item.id===reportScheduleId)||null,
+    [items,reportScheduleId]
+  );
 
   async function checkSession(){
     try{
@@ -322,7 +337,7 @@ export default function TechnicianMobileApp(){
         : ' GPS 위치도 함께 기록되었습니다.';
 
       setMessage(
-        `${item.customer_name} 일정이 '${status}' 상태로 변경되었습니다.${locationText}`
+        `${assignmentName(item)} 일정이 '${status}' 상태로 변경되었습니다.${locationText}`
       );
       await loadAssignments();
       return true;
@@ -371,7 +386,7 @@ export default function TechnicianMobileApp(){
       <section className={styles.shell}>
         <header className={styles.header}>
           <div>
-            <span className={styles.eyebrow}>RECHAIR FIELD</span>
+            <span className={styles.eyebrow}>ANMA WORLD FIELD</span>
             <h1>{technician?.name||'기사'}님, 오늘도 안전하게</h1>
             <p>{technician?.team_name||technician?.region||'현장 서비스팀'} 일정입니다.</p>
             <div className={styles.connectionRow}>
@@ -453,7 +468,7 @@ export default function TechnicianMobileApp(){
               <div>
                 <span className={styles.heroLabel}>다음 방문</span>
                 {jobKindLabel(nextItem)&&<span className={styles.jobKind}>{jobKindLabel(nextItem)}</span>}
-                <h2>{nextItem.customer_name} 고객</h2>
+                <h2>{assignmentName(nextItem)}</h2>
               </div>
               <div className={styles.heroBadges}>
                 <span className={styles.timing} data-tone={scheduleTiming(nextItem,nowMs).tone}>
@@ -633,13 +648,17 @@ export default function TechnicianMobileApp(){
       </section>
 
       {reportScheduleId&&(
-        <TechnicianFieldReport
-          scheduleId={reportScheduleId}
-          onClose={()=>{
-            setReportScheduleId(null);
-            loadAssignments();
-          }}
-        />
+        ['rental_asset_inspection','rental_asset_maintenance'].includes(
+          normalizeScheduleKind(reportItem||{})
+        )
+          ?<TechnicianRentalAssetCareReport
+            scheduleId={reportScheduleId}
+            onClose={()=>{setReportScheduleId(null);loadAssignments()}}
+          />
+          :<TechnicianFieldReport
+            scheduleId={reportScheduleId}
+            onClose={()=>{setReportScheduleId(null);loadAssignments()}}
+          />
       )}
     </main>
   );

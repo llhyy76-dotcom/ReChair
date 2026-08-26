@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {isCommercialRental,normalizeScheduleKind} from '@/lib/scheduleKind';
+import {isCommercialRental,isRentalAssetCare,normalizeScheduleKind} from '@/lib/scheduleKind';
 
 type Photo={
   id:string;
@@ -42,6 +42,10 @@ type AdminReport={
   report_reviewed_by?:string|null;
   rental_return_condition?:string|null;
   rental_return_disposition?:string|null;
+  asset_care_checklist?:Record<string,string>|null;
+  asset_care_condition?:string|null;
+  asset_care_result?:string|null;
+  asset_care_recommendation?:string|null;
   service_schedule_photos?:Photo[];
 };
 
@@ -73,6 +77,15 @@ const retrievalPhotoLabels:Record<string,string>={
   part:'리모컨·부속품',
   receipt:'정산 확인',
   other:'기타 회수 사진',
+};
+
+const carePhotoLabels:Record<string,string>={
+  front:'점검 제품 정면',side:'점검 제품 측면',label:'모델·제조 라벨',
+  after:'점검·정비 완료',part:'사용 부품',receipt:'정비 자료',other:'기타 점검 사진',
+};
+const careCheckLabels:Record<string,string>={
+  power:'전원·전기',remote:'리모컨',massage:'마사지 구동',airbag:'에어백',
+  noise:'소음·진동',upholstery:'가죽·외관',safety:'안전장치',cleaning:'세척·위생',
 };
 
 function formatDateTime(value?:string|null){
@@ -156,8 +169,12 @@ export default function AdminFieldReport({
   const scheduleKind=normalizeScheduleKind(report||{});
   const isInstallation=scheduleKind==='rental_installation';
   const isRetrieval=scheduleKind==='rental_retrieval';
+  const isAssetCare=isRentalAssetCare(report||{});
+  const isMaintenance=scheduleKind==='rental_asset_maintenance';
   const isCommercial=isCommercialRental(report?.service_type);
-  const activePhotoLabels=isRetrieval
+  const activePhotoLabels=isAssetCare
+    ?carePhotoLabels
+    :isRetrieval
     ?retrievalPhotoLabels
     :isInstallation
       ?installationPhotoLabels
@@ -175,13 +192,15 @@ export default function AdminFieldReport({
 
   const confirmMessage=
     approvalStatus==='승인'
-      ? isInstallation
-        ? '이 렌탈 설치보고를 승인하고 계약을 운영중으로 변경하시겠습니까?'
-        : isRetrieval
-          ? '이 렌탈 회수보고를 승인하고 상품 상태를 반영하시겠습니까?'
-          : '이 작업보고를 승인하시겠습니까?'
+      ? isAssetCare
+        ? `이 렌탈 자산 ${isMaintenance?'정비':'점검'}보고를 승인하고 판정 결과를 자산 상태에 반영하시겠습니까?`
+        : isInstallation
+          ? '이 렌탈 설치보고를 승인하고 계약을 운영중으로 변경하시겠습니까?'
+          : isRetrieval
+            ? '이 렌탈 회수보고를 승인하고 상품 상태를 반영하시겠습니까?'
+            : '이 작업보고를 승인하시겠습니까?'
       : approvalStatus==='반려'
-        ? '이 작업보고를 기사에게 반려하시겠습니까?'
+        ? `이 ${isAssetCare?'자산 점검·정비':'작업'}보고를 기사에게 반려하시겠습니까?`
         : '검토대기 상태로 되돌리시겠습니까?';
 
   if(!window.confirm(confirmMessage)){
@@ -228,11 +247,13 @@ export default function AdminFieldReport({
 
     setMessage(
       approvalStatus==='승인'
-        ? isInstallation
-          ? '렌탈 설치보고가 승인되어 계약이 운영중으로 변경되었습니다.'
-          : isRetrieval
-            ? '렌탈 회수보고가 승인되었습니다.'
-            : '작업보고가 승인되었습니다.'
+        ? isAssetCare
+          ? `렌탈 자산 ${isMaintenance?'정비':'점검'}보고가 승인되어 자산 상태가 반영되었습니다.`
+          : isInstallation
+            ? '렌탈 설치보고가 승인되어 계약이 운영중으로 변경되었습니다.'
+            : isRetrieval
+              ? '렌탈 회수보고가 승인되었습니다.'
+              : '작업보고가 승인되었습니다.'
         : approvalStatus==='반려'
           ? '작업보고가 반려되었습니다.'
           : '검토대기 상태로 변경되었습니다.'
@@ -264,18 +285,22 @@ export default function AdminFieldReport({
       >
         <header className="admin-report-header">
           <div>
-            <p>{isRetrieval
-              ?'RECHAIR RENTAL RETRIEVAL REPORT'
+            <p>{isAssetCare
+              ?`ANMA WORLD RENTAL ASSET ${isMaintenance?'MAINTENANCE':'INSPECTION'} REPORT`
+              :isRetrieval
+              ?'ANMA WORLD RENTAL RETRIEVAL REPORT'
               :isInstallation
-                ?'RECHAIR RENTAL INSTALLATION REPORT'
-                :'RECHAIR SERVICE REPORT'}</p>
+                ?'ANMA WORLD RENTAL INSTALLATION REPORT'
+                :'ANMA WORLD SERVICE REPORT'}</p>
             <h2>
               {report?.customer_name||
-                (isRetrieval
-                  ?'렌탈 회수보고'
-                  :isInstallation
-                    ?'렌탈 설치보고'
-                    :'AS 작업보고')}
+                (isAssetCare
+                  ?`렌탈 자산 ${isMaintenance?'정비':'점검'}보고`
+                  :isRetrieval
+                    ?'렌탈 회수보고'
+                    :isInstallation
+                      ?'렌탈 설치보고'
+                      :'AS 작업보고')}
             </h2>
 
             <span>
@@ -330,15 +355,15 @@ export default function AdminFieldReport({
               </article>
 
               <article>
-                <small>고객 연락처</small>
+                <small>{isAssetCare?'업무 구분':'고객 연락처'}</small>
                 <strong>
-                  {report.phone||'-'}
+                  {isAssetCare?(isMaintenance?'자산 정비':'자산 점검'):(report.phone||'-')}
                 </strong>
               </article>
             </section>
 
             <section className="admin-report-address">
-              <small>방문 주소</small>
+              <small>{isAssetCare?'점검·정비 위치':'방문 주소'}</small>
               <p>
                 {report.address||
                   report.region||
@@ -386,7 +411,9 @@ export default function AdminFieldReport({
 
             <section className="admin-report-text-grid">
               <article>
-                <h3>{isRetrieval
+                <h3>{isAssetCare
+                  ?'확인 내용·이상 증상'
+                  :isRetrieval
                   ?'반납상태 상세'
                   :isInstallation
                     ?'설치환경·특이사항'
@@ -397,7 +424,9 @@ export default function AdminFieldReport({
               </article>
 
               <article>
-                <h3>{isRetrieval
+                <h3>{isAssetCare
+                  ?'점검·정비 조치'
+                  :isRetrieval
                   ?'회수조치 내용'
                   :isInstallation
                     ?'설치·작동시험 내용'
@@ -408,7 +437,9 @@ export default function AdminFieldReport({
               </article>
 
               <article>
-                <h3>{isRetrieval
+                <h3>{isAssetCare
+                  ?'사용 부품·소모품'
+                  :isRetrieval
                   ?'회수 부속품'
                   :isInstallation
                     ?'설치 제품·구성품'
@@ -423,22 +454,39 @@ export default function AdminFieldReport({
                 <p>{report.rental_return_condition||'미입력'} · {report.rental_return_disposition||'미입력'}</p>
               </article>}
 
+              {isAssetCare&&<article>
+                <h3>종합 상태 · 최종 판정</h3>
+                <p>{report.asset_care_condition||'미입력'} · {report.asset_care_result||'미입력'}</p>
+              </article>}
+
               <article>
-                <h3>{isInstallation
+                <h3>{isAssetCare
+                  ?'후속 권고·관리자 전달사항'
+                  :isInstallation
                   ?isCommercial
                     ?'영업용 설치 안내·인수 확인'
                     :'고객 안내·설치 확인'
                   :'고객 확인사항'}</h3>
                 <p>
                   {text(
-                    report.customer_confirmation
+                    isAssetCare?report.asset_care_recommendation:report.customer_confirmation
                   )}
                 </p>
               </article>
             </section>
 
+            {isAssetCare&&<section className="admin-report-care-checks">
+              <h3>기능·외관 점검표</h3>
+              <div>{Object.entries(careCheckLabels).map(([key,label])=><article key={key}>
+                <span>{label}</span>
+                <strong data-value={report.asset_care_checklist?.[key]||'미입력'}>{report.asset_care_checklist?.[key]||'미입력'}</strong>
+              </article>)}</div>
+            </section>}
+
             <section className="admin-report-photos">
-              <h3>{isRetrieval
+              <h3>{isAssetCare
+                ?'점검·정비 증빙 사진'
+                :isRetrieval
                 ?'회수 상태 사진'
                 :isInstallation
                   ?'설치 완료 사진'
@@ -478,7 +526,7 @@ export default function AdminFieldReport({
               )}
             </section>
 
-            <section className="admin-report-signature">
+            {!isAssetCare&&<section className="admin-report-signature">
               <h3>{isInstallation?'설치 확인 고객 서명':'고객 서명'}</h3>
 
               {report.customer_signature_url?(
@@ -501,7 +549,7 @@ export default function AdminFieldReport({
                   등록된 고객 서명이 없습니다.
                 </div>
               )}
-            </section>
+            </section>}
             <section className="admin-report-review">
   <div className="admin-report-review-head">
     <div>

@@ -1,4 +1,6 @@
-export type ScheduleKind='service'|'rental_installation'|'rental_retrieval'|string;
+export type ScheduleKind=
+  'service'|'rental_installation'|'rental_retrieval'|
+  'rental_asset_inspection'|'rental_asset_maintenance'|string;
 
 type ScheduleLike={
   schedule_kind?:string|null;
@@ -15,7 +17,10 @@ const INSTALLATION_SERVICE_TYPES=new Set([
 
 export function normalizeScheduleKind(schedule:ScheduleLike):ScheduleKind{
   const current=String(schedule.schedule_kind||'').trim();
-  if(current==='rental_installation'||current==='rental_retrieval'){
+  if([
+    'rental_installation','rental_retrieval',
+    'rental_asset_inspection','rental_asset_maintenance',
+  ].includes(current)){
     return current;
   }
 
@@ -39,6 +44,11 @@ export function isRentalInstallation(schedule:ScheduleLike){
 
 export function isRentalRetrieval(schedule:ScheduleLike){
   return normalizeScheduleKind(schedule)==='rental_retrieval';
+}
+
+export function isRentalAssetCare(schedule:ScheduleLike){
+  return ['rental_asset_inspection','rental_asset_maintenance']
+    .includes(normalizeScheduleKind(schedule));
 }
 
 export function isCommercialRental(serviceType?:string|null){

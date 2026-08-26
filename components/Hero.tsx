@@ -49,7 +49,7 @@ export default function Hero() {
         <a className={styles.rentalBanner} href="/rental">
           <span className={styles.rentalIcon}>🪑</span>
           <div className={styles.rentalCopy}>
-            <small>RECHAIR RENTAL</small>
+            <small>ANMA WORLD RENTAL</small>
             <strong>안마의자 렌탈</strong>
             <p>개인용 · 영업용(코인형) 렌탈을 한 번에 상담하세요.</p>
           </div>
