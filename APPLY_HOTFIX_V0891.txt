@@ -1,0 +1,30 @@
+Anma World OMS v0.8.9.1 모바일 렌탈 CRM 화면 핫픽스
+
+중요: 기존 C:\ReChair 폴더와 .git 폴더는 삭제하지 마세요.
+
+이번 핫픽스는 Supabase SQL을 실행하지 않습니다.
+
+1. ZIP 압축을 풉니다.
+
+2. 압축 안의 app, components 폴더를 기존 C:\ReChair에
+   같은 경로로 덮어씁니다.
+
+3. GitHub Desktop에서 변경 파일 3개를 확인합니다.
+   - components/AdminConsultationsCRM.tsx
+   - app/admin/consultations/consultations.css
+   - app/admin/consultations/rental-crm-v079.css
+
+4. Summary 권장 문구:
+   Fix mobile rental CRM detail layout v0.8.9.1
+
+5. Commit to main -> Push origin 순서로 반영합니다.
+
+6. Vercel 배포가 Ready가 되면 휴대전화에서 /admin/rental을 엽니다.
+   화면이 이전 상태로 남아 있으면 브라우저 새로고침을 한 번 실행합니다.
+
+수정 결과
+- 모바일 첫 화면에는 검색·상태 필터·상담 목록만 표시됩니다.
+- 상담을 누르면 목록을 숨기고 선택한 상담 상세만 표시합니다.
+- 상세 상단의 '상담 목록으로'를 누르면 목록으로 돌아갑니다.
+- 렌탈 9단계, 계약서, 자산배정 등 중첩 카드가 화면 오른쪽을 밀지 않습니다.
+- PC에서는 기존 목록·상세 2열 구성을 유지합니다.
