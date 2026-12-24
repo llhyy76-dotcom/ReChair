@@ -293,10 +293,6 @@ export default function ConsultationForm() {
           <p>필요한 정보를 남겨주시면 담당자가 확인 후 연락드립니다.</p>
         </div>
 
-        {fixedService === '이전설치' && (
-          <a className={compactStyles.transportLink} href="/transport?type=furniture-appliance">출발지와 도착지를 한 번에 입력하는 운송 예약</a>
-        )}
-
         {productLoading && <div className={`rc-selected-product loading ${compactStyles.selectedProduct}`}>상품 정보를 불러오는 중입니다.</div>}
 
         {selectedProduct && (
