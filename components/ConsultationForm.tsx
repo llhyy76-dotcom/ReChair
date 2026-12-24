@@ -1,6 +1,7 @@
 'use client';
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { inferConsultationRegion, openConsultationAddressSearch } from '@/lib/consultationAddress';
 import privacyStyles from './ConsultationPrivacyV075.module.css';
 import resultStyles from './ConsultationResultV076.module.css';
 import compactStyles from './ConsultationCompactV078.module.css';
@@ -156,52 +157,17 @@ export default function ConsultationForm() {
     [chosenService, fixedService, isRentalService]
   );
 
-  function inferRegion(value: string) {
-    const parts = String(value || '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return '';
-    const metro = ['서울특별시','부산광역시','대구광역시','인천광역시','광주광역시','대전광역시','울산광역시','세종특별자치시'];
-    if (metro.includes(parts[0])) {
-      const city = parts[0].replace('특별시','').replace('광역시','').replace('특별자치시','');
-      return [city, parts[1] || ''].filter(Boolean).join(' ');
-    }
-    if (parts[0].endsWith('도')) {
-      return [parts[1] || '', parts[2] && /(구|군)$/.test(parts[2]) ? parts[2] : ''].filter(Boolean).join(' ');
-    }
-    return parts.slice(0, 2).join(' ');
-  }
-
   function applyAddress(value: string) {
     setAddress(value);
-    const nextRegion = inferRegion(value);
+    const nextRegion = inferConsultationRegion(value);
     if (nextRegion) setRegion(nextRegion);
   }
 
   function openAddressSearch() {
-    const w = window as any;
-    const launch = () => new w.daum.Postcode({
-      oncomplete: (data: any) => {
-        const nextAddress = data.roadAddress || data.jibunAddress || data.address || '';
-        applyAddress(nextAddress);
-      },
-    }).open();
-
-    if (w.daum?.Postcode) {
-      launch();
-      return;
-    }
-
-    const existing = document.getElementById('daum-postcode-script') as HTMLScriptElement | null;
-    if (existing) {
-      existing.addEventListener('load', launch, { once: true });
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.id = 'daum-postcode-script';
-    script.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
-    script.onload = launch;
-    script.onerror = () => setErrorMessage('주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주세요.');
-    document.head.appendChild(script);
+    openConsultationAddressSearch(
+      applyAddress,
+      () => setErrorMessage('주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주세요.'),
+    );
   }
 
   function handlePhotoChange(key: PhotoKey, event: ChangeEvent<HTMLInputElement>) {
@@ -326,6 +292,10 @@ export default function ConsultationForm() {
           <h2>무료 상담 신청</h2>
           <p>필요한 정보를 남겨주시면 담당자가 확인 후 연락드립니다.</p>
         </div>
+
+        {fixedService === '이전설치' && (
+          <a className={compactStyles.transportLink} href="/transport">출발지와 도착지를 한 번에 입력하는 간편 운송 예약</a>
+        )}
 
         {productLoading && <div className={`rc-selected-product loading ${compactStyles.selectedProduct}`}>상품 정보를 불러오는 중입니다.</div>}
 
