@@ -3,7 +3,7 @@ import { getSupabaseServer } from '@/lib/supabaseServer';
 import { signConsultationPhotoRows } from '@/lib/consultationPhotoAccess';
 import { requireAdmin } from '@/lib/adminAuth';
 import {
-  TRANSPORT_BOOKING_LABEL, TRANSPORT_BOOKING_MARKER, TRANSPORT_RECEIPT_PATTERN, TRANSPORT_SERVICE,
+  TRANSPORT_BOOKING_LABEL, TRANSPORT_BOOKING_MARKER, TRANSPORT_RECEIPT_PATTERN, TRANSPORT_SERVICES,
 } from '@/lib/transportBooking';
 
 export async function GET(request: NextRequest) {
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     if (status) query = query.eq('status', status);
     if (service === '렌탈 전체') query = query.ilike('service_type', '%렌탈%');
     else if (service === TRANSPORT_BOOKING_LABEL) {
-      query = query.eq('service_type', TRANSPORT_SERVICE).like('message', `${TRANSPORT_BOOKING_MARKER}\n%`);
+      query = query.in('service_type', TRANSPORT_SERVICES).like('message', `${TRANSPORT_BOOKING_MARKER}\n%`);
     }
     else if (service) query = query.eq('service_type', service);
 
