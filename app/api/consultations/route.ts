@@ -1,7 +1,15 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { inferConsultationRegion } from '@/lib/consultationAddress';
 import { getSupabaseServer } from '@/lib/supabaseServer';
+import {
+  TRANSPORT_BOOKING_SOURCE, TRANSPORT_SERVICE, bookingAddress, normalizeBookingPhone,
+  readBookingInput, transportBookingMessage, validateBookingStep, type BookingInput,
+} from '@/lib/transportBooking';
 
 const PRIVACY_POLICY_VERSION = '2026-08-10-v1';
+const TRANSPORT_POLICY_VERSION = 'transport-booking-v1';
+const REQUEST_TOKEN_PATTERN = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 const RENTAL_SERVICES = new Set([
   '개인용 안마의자 렌탈',
   '영업용(코인형) 안마의자 렌탈',
@@ -50,20 +58,42 @@ export async function GET() {
   );
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const supabase = getSupabaseServer();
-    const form = await request.formData();
+function transportRequestId(token: string, booking: BookingInput) {
+  // Repeated delivery of the same request uses the same database primary key.
+  const value = createHash('sha256').update(JSON.stringify([token, booking])).digest('hex');
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-8${value.slice(13, 16)}-a${value.slice(17, 20)}-${value.slice(20, 32)}`;
+}
 
-    const customerName = String(form.get('customer_name') || '').trim();
-    const phone = String(form.get('phone') || '').trim();
-    const address = String(form.get('address') || '').trim();
-    const region = String(form.get('region') || '').trim();
-    const serviceType = String(form.get('service_type') || '').trim();
-    const brand = String(form.get('brand') || '').trim();
-    const modelName = String(form.get('model_name') || '').trim();
+export async function POST(request: NextRequest) {
+  let isTransport = false;
+  try {
+    const form = await request.formData();
+    isTransport = form.get('source') === TRANSPORT_BOOKING_SOURCE;
+    const booking = isTransport ? readBookingInput(form) : null;
+    let transportId: string | undefined;
+    if (booking) {
+      const issue = ([0, 1, 2] as const).map((step) => validateBookingStep(booking, step)).find(Boolean);
+      if (issue) return NextResponse.json({ error: issue.message }, { status: 400 });
+
+      const token = String(form.get('request_token') || '').toLowerCase();
+      if (!REQUEST_TOKEN_PATTERN.test(token)) {
+        return NextResponse.json({ error: '예약 요청을 다시 열어 신청해 주세요.' }, { status: 400 });
+      }
+      booking.phone = normalizeBookingPhone(booking.phone);
+      transportId = transportRequestId(token, booking);
+    }
+
+    const customerName = booking?.customer_name ?? String(form.get('customer_name') || '').trim();
+    const phone = booking?.phone ?? String(form.get('phone') || '').trim();
+    const address = booking ? bookingAddress(booking, 'pickup') : String(form.get('address') || '').trim();
+    const region = booking
+      ? inferConsultationRegion(booking.pickup_address) || booking.pickup_address
+      : String(form.get('region') || '').trim();
+    const serviceType = booking ? TRANSPORT_SERVICE : String(form.get('service_type') || '').trim();
+    const brand = booking ? '' : String(form.get('brand') || '').trim();
+    const modelName = booking?.model_name ?? String(form.get('model_name') || '').trim();
     const privacyConsent = String(form.get('privacy_consent') || '') === 'agreed';
-    const rawProductId = String(form.get('product_id') || '').trim();
+    const rawProductId = booking ? '' : String(form.get('product_id') || '').trim();
     const productId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawProductId)
       ? rawProductId
       : null;
@@ -82,8 +112,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const supabase = getSupabaseServer();
     const isRental = RENTAL_SERVICES.has(serviceType);
-    const acceptsProductPhotos = !PHOTO_EXCLUDED_SERVICES.has(serviceType);
+    const acceptsProductPhotos = !booking && !PHOTO_EXCLUDED_SERVICES.has(serviceType);
     let rentalProduct: {
       title: string | null;
       monthly_fee: number | null;
@@ -126,15 +157,17 @@ export async function POST(request: NextRequest) {
       brand: brand || null,
       model_name: modelName || null,
       product_id: productId,
-      product_title: rentalProduct?.title || String(form.get('product_title') || '').trim() || null,
-      message: String(form.get('message') || '').trim() || null,
+      product_title: booking ? null : rentalProduct?.title || String(form.get('product_title') || '').trim() || null,
+      message: booking && transportId
+        ? transportBookingMessage(booking, transportId)
+        : String(form.get('message') || '').trim() || null,
       photo_front_url: photoFrontUrl,
       photo_side_url: photoSideUrl,
       photo_label_url: photoLabelUrl,
       photo_back_url: photoBackUrl,
       privacy_consent: true,
       privacy_consent_at: consentedAt.toISOString(),
-      privacy_policy_version: PRIVACY_POLICY_VERSION,
+      privacy_policy_version: booking ? TRANSPORT_POLICY_VERSION : PRIVACY_POLICY_VERSION,
       retention_expires_at: retentionExpiresAt.toISOString(),
       rental_stage: isRental ? '상담접수' : null,
       rental_stage_updated_at: isRental ? consentedAt.toISOString() : null,
@@ -154,19 +187,29 @@ export async function POST(request: NextRequest) {
       back_photo_url: photoBackUrl,
     };
 
-    const { data, error } = await supabase
-      .from('consultations')
-      .insert(payload)
-      .select()
-      .single();
+    const consultations = supabase.from('consultations');
+    const { data, error } = transportId
+      ? await consultations
+        .upsert({ ...payload, id: transportId }, { onConflict: 'id', ignoreDuplicates: true })
+        .select('id')
+        .maybeSingle()
+      : await consultations.insert(payload).select('id').single();
 
     if (error) {
+      if (isTransport) {
+        console.error('transport booking insert error', error.code);
+        return NextResponse.json({ error: '운송 접수를 저장하지 못했습니다. 다시 시도해 주세요.' }, { status: 500 });
+      }
       console.error('consultation insert error', error);
       throw new Error(`상담 DB 저장 오류: ${error.message}`);
     }
 
-    return NextResponse.json({ data: { id: data.id } }, { status: 201 });
+    return NextResponse.json({ data: { id: transportId ?? data.id } }, { status: 201 });
   } catch (error) {
+    if (isTransport) {
+      console.error('transport booking POST failed');
+      return NextResponse.json({ error: '운송 접수를 처리하지 못했습니다. 다시 시도해 주세요.' }, { status: 500 });
+    }
     const message = error instanceof Error ? error.message : '상담 등록 오류';
     console.error('consultation POST error', error);
     return NextResponse.json({ error: message }, { status: 500 });
