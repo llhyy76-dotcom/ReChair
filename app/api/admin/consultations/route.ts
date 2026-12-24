@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServer } from '@/lib/supabaseServer';
 import { signConsultationPhotoRows } from '@/lib/consultationPhotoAccess';
 import { requireAdmin } from '@/lib/adminAuth';
+import {
+  TRANSPORT_BOOKING_LABEL, TRANSPORT_BOOKING_MARKER, TRANSPORT_RECEIPT_PATTERN, TRANSPORT_SERVICE,
+} from '@/lib/transportBooking';
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,7 +12,7 @@ export async function GET(request: NextRequest) {
     const supabase = getSupabaseServer();
     const status = request.nextUrl.searchParams.get('status');
     const service = request.nextUrl.searchParams.get('service');
-    const keyword = request.nextUrl.searchParams.get('q');
+    const keyword = request.nextUrl.searchParams.get('q')?.trim();
 
     let query = supabase
       .from('consultations')
@@ -19,9 +22,14 @@ export async function GET(request: NextRequest) {
 
     if (status) query = query.eq('status', status);
     if (service === '렌탈 전체') query = query.ilike('service_type', '%렌탈%');
+    else if (service === TRANSPORT_BOOKING_LABEL) {
+      query = query.eq('service_type', TRANSPORT_SERVICE).like('message', `${TRANSPORT_BOOKING_MARKER}\n%`);
+    }
     else if (service) query = query.eq('service_type', service);
 
-    if (keyword) {
+    if (keyword && TRANSPORT_RECEIPT_PATTERN.test(keyword)) {
+      query = query.like('message', `${TRANSPORT_BOOKING_MARKER}\n접수번호 ${keyword.toUpperCase()}\n%`);
+    } else if (keyword) {
       const safeKeyword = keyword.replace(/[%_,]/g, ' ');
       query = query.or(
         `customer_name.ilike.%${safeKeyword}%,phone.ilike.%${safeKeyword}%,region.ilike.%${safeKeyword}%,model_name.ilike.%${safeKeyword}%,product_title.ilike.%${safeKeyword}%`
