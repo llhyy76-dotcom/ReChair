@@ -24,6 +24,7 @@ export default function Hero() {
               사진과 모델명만 남겨주시면 중고 구매, 판매, 이전설치,
               폐기수거, 출장수리, 부품구매까지 빠르게 상담해드립니다.
             </p>
+            <a className={styles.transportLink} href="/transport">간편 운송 예약</a>
           </div>
 
           <div className={`rc-balanced-chair ${styles.chairFix}`} aria-hidden="true">
