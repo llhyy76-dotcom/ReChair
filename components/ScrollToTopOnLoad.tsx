@@ -9,6 +9,7 @@ export default function ScrollToTopOnLoad() {
     }
 
     const forceTop = () => {
+      if (window.location.hash) return;
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
